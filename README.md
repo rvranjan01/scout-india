@@ -4,6 +4,10 @@ ScoutIndia is a browser-based founder-matching and outreach prototype for candid
 
 The app runs without paid API keys. Candidate and startup matching, resume fact extraction, and default email drafting are deterministic; optional email phrasing with Ollama runs through a locally configured model.
 
+## Live demo
+
+Try ScoutIndia at [scout-india-beta.vercel.app](https://scout-india-beta.vercel.app/).
+
 ## Features
 
 The main workflow has five steps:
