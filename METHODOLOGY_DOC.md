@@ -1,140 +1,131 @@
-# Methodology Document — ScoutIndia (Cold-Emailing Tool for Indian Startups)
+# Methodology Document: ScoutIndia
 
-*(Copy the sections below directly into a Google Doc open to anyone with the link, keeping these exact 9 headings in order.)*
-
----
+*Cold-emailing and founder matching for Indian startups*
 
 ## Approach
 
-Mapped (`mpped.com`) solves a focused problem for candidates breaking into investment banking: cold outreach usually fails because it is generic, untargeted, and takes hours of manual research per person. Instead of making users write emails from scratch, Mapped flips the workflow: start from the user's background, surface the right people ranked by real commonality, explain why each person is relevant, draft a concise personalised email, and track outreach.
+Mapped (`mpped.com`) solves a focused problem for candidates breaking into investment banking: cold outreach is often generic, untargeted, and time-consuming. Instead of making users write emails from scratch, Mapped starts with a user's background, surfaces relevant people, explains the common ground, drafts a concise personalised email, and tracks outreach.
 
-I adapted that end-to-end loop for **startups in India I would genuinely want to work at** (specifically AI, DevTools, B2B SaaS, Fintech, DeepTech, and Consumer Tech teams). Rather than building a bloated CRM or relying on expensive LLM wrappers, I focused on shipping a **working, zero-API-key, end-to-end product** across all 5 core screens:
+I adapted that workflow for **Indian startups I would genuinely want to work at**, especially teams in AI, DevTools, B2B SaaS, Fintech, DeepTech, and Consumer Tech. Rather than building a large CRM or relying on expensive LLM APIs, I focused on a working, zero-paid-API-key product with five core steps:
 
-1. **Add your background**: Upload a PDF/TXT CV or paste text to extract education, past companies, skills, interests, and projects (with manual chip editing and a 1-click sample candidate).
-2. **Find the right people**: Rank 29 curated Indian startup founders/leaders with an explicit percentage score and transparent "Why relevant" explanations.
-3. **Profile view**: Inspect the founder's background, startup thesis, stack overlaps, and live DNS MX verification on their company domain.
-4. **Review and send emails**: Draft concise, fact-grounded emails across 3 tones (`Concise Founder Note`, `Builder / Project-Led`, `Alumni / Warm Angle`), edit freely, and test-send safely via Ethereal Email sandbox (with a server-side guardrail blocking real founder domains).
-5. **Track outreach**: Manage statuses (`Drafted`, `Test Sent`, `Replied`, `Follow-up`), notes, sandbox preview links, and CSV exports.
-
----
+1. **Add your background** — Upload a PDF/TXT CV, paste text, or load a sample candidate. Extracted profile fields can be edited.
+2. **Find the right people** — Rank 29 curated Indian startup founder profiles and show match scores with transparent “Why relevant” explanations.
+3. **View a profile** — Review the founder's background, startup, stack overlaps, and live DNS MX results for the company domain.
+4. **Review and test an email** — Draft grounded emails in three tones (`Concise Founder Note`, `Builder / Project-Led`, and `Alumni / Warm Angle`), edit them, and send a sandbox test through Ethereal Email.
+5. **Track outreach** — Manage statuses (`Drafted`, `Test Sent`, `Replied`, and `Follow-up`), notes, sandbox preview links, and CSV exports.
 
 ## Data sourcing
 
-Instead of blindly scraping hundreds of low-signal listings or violating site Terms of Service, I curated a high-signal dataset of **29 founders across 28 Indian startups** I would actually want to join (`src/data/startups.ts`).
+The curated dataset contains **29 founder profiles across 28 Indian startups** in [`src/data/startups.ts`](src/data/startups.ts). The goal was to select high-signal companies without scraping login-walled platforms or collecting private founder email addresses.
 
-**How I sourced and selected them:**
-- **Public official sources only**: Company websites (`sarvam.ai`, `composio.dev`, `hasura.io`, `postman.com`, `zerodha.com`), public **Y Combinator** directory profiles (`Bolna AI`, `Floworks`, `Clueso`, `Rowboat Labs`), and public founder/leadership bios. No automated scraping of login-walled platforms was performed.
-- **Selection criteria**:
-  1. **Engineering & Product Craft**: Companies known for strong builder cultures (e.g., Postman, BrowserStack, Hasura, Juspay, Appsmith, Zerodha).
-  2. **AI & Agentic Frontier in India**: High-velocity early/growth-stage AI teams building real infrastructure or vertical agents (e.g., Sarvam AI, Composio, Bolna AI, Neysa, Nurix AI, Floworks, Rowboat Labs, HyperVerge).
-  3. **High-Ambition Category Leaders & DeepTech**: Startups solving hard India-first or global-first problems (e.g., Razorpay, Groww, CRED, Smallcase, Khatabook, Zepto, Topmate, Ultrahuman, Pixxel, Agnikul Cosmos, Ather Energy).
-- Each entry captures: founder name, role, company, domain, city, stage, sector, founded year, one-liner, *why work here*, tech stack, education, past companies, focus areas, bio, and source note.
+**Sources and selection criteria**
 
----
+- **Public sources:** Company websites (including `sarvam.ai`, `composio.dev`, `hasura.io`, `postman.com`, and `zerodha.com`), public Y Combinator directory profiles (including Bolna AI, Floworks, Clueso, and Rowboat Labs), and public founder or leadership biographies.
+- **Engineering and product craft:** Companies known for strong builder cultures, such as Postman, BrowserStack, Hasura, Juspay, Appsmith, and Zerodha.
+- **AI and agentic products:** Early- and growth-stage teams building AI infrastructure or vertical agents, such as Sarvam AI, Composio, Bolna AI, Neysa, Nurix AI, Floworks, Rowboat Labs, and HyperVerge.
+- **Category leaders and DeepTech:** Startups working on India-first or global-first problems, such as Razorpay, Groww, CRED, Smallcase, Khatabook, Zepto, Topmate, Ultrahuman, Pixxel, Agnikul Cosmos, and Ather Energy.
+
+Each profile includes the founder's name and role, company and domain, city, stage, sector, founding year, company description, reasons to work there, tech stack, education, past companies, focus areas, biography, and a source note.
 
 ## Email-finding method
 
-During the assignment, I deliberately avoided harvesting or emailing real private founder addresses. Instead, the tool demonstrates a reproducible, **ToS-safe email discovery and verification pipeline** (interactive in the **MX & Email Lab** tab and via `scripts/verify-mx.mjs`):
+The app avoids harvesting or emailing real private founder addresses. Its **MX & Email Lab** and [`scripts/verify-mx.mjs`](scripts/verify-mx.mjs) demonstrate a pattern-generation and domain-MX lookup workflow:
 
-1. **Domain & Identity Resolution**: Start with the verified company domain (`sarvam.ai`) and founder's full name (`Pratyush Kumar`).
-2. **Pattern Permutation**: Generate ranked corporate email candidates typical of Indian startups (`first@domain` — by far the most common at Seed/Series A startups — followed by `first.last@domain`, `flast@domain`, `firstl@domain`, `f.last@domain`, `first_last@domain`).
-3. **DNS MX Verification (`$0` cost)**: Use Node.js `dns.promises.resolveMx(domain)` to confirm the domain accepts mail and identify the mail provider (Google Workspace, Microsoft 365, Zoho Mail, etc.).
-4. **SMTP Handshake & Catch-All Handling (Production Pipeline)**:
-   - Connect to the primary MX server on port 25 and issue `EHLO` -> `MAIL FROM` -> `RCPT TO <candidate>` without sending `DATA`.
-   - First probe a random bogus address (`nonexistent-probe-8392@domain`) to detect **catch-all** domains (common on custom setups and some Google Workspace configs) so false positives are flagged as `risky / catch-all` rather than marked `valid`.
-   - Cross-check public signals (GitHub commit emails from public OSS repos, company press/careers contacts, or founder's public website) to confirm the domain's naming convention (`first@` vs `first.last@`).
+1. **Resolve the domain and identity:** Use a company domain (for example, `sarvam.ai`) and a founder's public name.
+2. **Generate pattern candidates:** Create common formats such as `first@domain`, `first.last@domain`, `flast@domain`, `firstl@domain`, `f.last@domain`, and `first_last@domain`.
+3. **Look up DNS MX records:** Use Node.js `dns.promises.resolveMx(domain)` to check whether the domain publishes mail exchangers and to identify the likely provider (for example, Google Workspace, Microsoft 365, or Zoho Mail).
+4. **Additional production verification (not implemented in the app):**
+   - A production worker could connect to an MX host and issue `EHLO`, `MAIL FROM`, and `RCPT TO` commands without sending message data.
+   - A random-address probe could help identify catch-all domains, where recipient checks are inconclusive.
+   - Public signals, such as published company contacts or public GitHub commit addresses, could help assess the likely naming convention.
 
-### Cost per 1,000 founders
-- **Tier 1 — Frugal DIY Pipeline (`$0 – $2 / 1,000 founders`)**:
-  - Public directory/website sourcing + pattern permutation + `dns.resolveMx()` + rate-limited SMTP `RCPT TO` probing from a clean cloud IP / free-tier VPS. The only optional cost is a cheap residential/ISP proxy or micro-VPS (~$5/month fixed) if port 25 outbound is blocked on residential/serverless hosts.
-- **Tier 2 — Hybrid Verification (`~$4 – $10 / 1,000 founders`)**:
-  - DIY pattern generation (`$0`) paired with a low-cost bulk verifier (e.g., MillionVerifier / BounceBan) purely for catch-all resolution and bounce protection.
-- **Tier 3 — Commercial Enrichment Waterfall (`~$35 – $80 / 1,000 founders`)**:
-  - Paid API credits via Apollo, Hunter, or Prospeo + verification. Overkill at early stage when 80%+ of Indian Seed/Series A founders use `first@companydomain`.
+An MX record only indicates that a domain has mail-routing records. It does not verify that a particular mailbox exists or that a predicted address belongs to a founder.
 
----
+### Cost estimates per 1,000 founders
+
+These are illustrative estimates for possible approaches, not measured costs from the app:
+
+- **Tier 1 — DIY pipeline (`$0–$2`):** Public-source research, pattern generation, DNS MX lookups, and (where appropriate) rate-limited SMTP recipient checks. A proxy or micro-VPS may add fixed monthly cost if outbound port 25 is unavailable.
+- **Tier 2 — Hybrid verification (`~$4–$10`):** DIY pattern generation plus a bulk verification service, such as MillionVerifier or BounceBan, for additional checks.
+- **Tier 3 — Commercial enrichment (`~$35–$80`):** Paid enrichment and verification services, such as Apollo, Hunter, or Prospeo.
 
 ## Matching and personalisation
 
-### 1. Explainable Multi-Signal Ranking (`src/lib/matcher.ts`)
-Rather than hiding behind an opaque LLM prompt that guesses scores unpredictably, matching uses a **deterministic + token-similarity scoring engine (0–100)** across 5 weighted dimensions:
-- **Education & Alumni Network (up to 26 pts)**: Exact college/university match (e.g., `IIT Bombay` ↔ `IIT Bombay`) or shared alumni ecosystem affinity (`IIT` / `BITS` networks).
-- **Past Company Overlap (up to 20 pts)**: Shared prior employers or internships (e.g., `Flipkart`, `Adobe Research`, `Goldman Sachs`).
-- **Skills ↔ Startup Tech Stack (up to 30 pts)**: Exact matches plus normalized synonym mapping (e.g., `React` ↔ `Next.js`, `LLMs` ↔ `AI Agents` / `Function Calling`, `Voice AI` ↔ `WebRTC`).
-- **Domain, Interests & Project Text Overlap (up to 22 pts)**: Matches user interests, headline, and shipped projects against each startup's sector, focus areas, and mission statement.
-- **Location & Stage Fit (up to 12 pts)**: City hub match (e.g., Bengaluru / Mumbai / Delhi NCR) and early-stage high-ownership fit (`Seed` / `Series A`).
+### 1. Explainable multi-signal ranking
 
-Every ranked card surfaces **explicit "Why relevant" reasons** so the user knows *exactly* why a founder is #1 vs #12.
+The deterministic matcher in [`src/lib/matcher.ts`](src/lib/matcher.ts) scores profiles on a 0–100 scale using weighted signals:
 
-### 2. Grounded, Anti-Hallucination Personalisation (`src/lib/email-generator.ts`)
-Generic AI cold emails fail because LLMs invent fake compliments ("Loved your recent Series D...") or bloated filler.
-- **Strict Fact Grounding**: The generator selects the strongest verified connection (shared company > shared alumni > overlapping stack > domain alignment), injects only facts confirmed in the user's editable profile (skills, shipped projects, target role) and the founder's curated record, and outputs a **"Verified Facts Used"** audit list alongside the draft.
-- **Word-Count Discipline**: Keeps drafts crisp (~90–130 words) with 3 selectable angles (`Concise Founder Note`, `Builder / Project-Led`, `Alumni / Warm Angle`).
-- **Optional Local Open-Source LLM**: If the user toggles **Local Ollama** (`llama3.2` on `localhost:11434`), the model is constrained via JSON-mode prompt to cite *only* the verified facts; if Ollama isn't running, it falls back seamlessly in <3.5s to the deterministic grounded NLG engine.
+- **Education and alumni network (up to 26 points):** Exact institution matches or shared IIT/BITS network affinity.
+- **Past company overlap (up to 20 points):** Shared employers or internships.
+- **Skills and startup tech stack (up to 30 points):** Exact matches and configured synonym relationships (for example, React and Next.js, or Voice AI and WebRTC).
+- **Domain, interests, and project text (up to 22 points):** Interest matches and token overlap between candidate and startup profile text.
+- **Location and stage fit (up to 12 points):** City match and an early-stage role-fit signal.
 
----
+Ranked cards display the reasons contributing to a match so users can understand why a founder appears in the results.
+
+### 2. Grounded email personalisation
+
+The email generator in [`src/lib/email-generator.ts`](src/lib/email-generator.ts) composes drafts from the candidate's editable profile and the curated founder record. It provides a **Verified Facts Used** list and supports three email tones.
+
+When enabled, local Ollama (`llama3.2` by default at `localhost:11434`) can rephrase a draft using a JSON-mode prompt based on the provided profile details. If Ollama is unavailable or its response cannot be used, the generator falls back to deterministic text. Drafts should still be reviewed before use.
 
 ## Tools and AI used
 
-- **Agentic Coding & Research**: Built with Antigravity (AI coding assistant) for rapid architecture planning, TypeScript implementation, and verifying public Indian startup/founder facts via web search.
-- **Open-Source / Zero-Key Runtime Tools**:
-  - `pdf-parse` for local PDF resume text extraction.
-  - Custom TypeScript NLP dictionary & section extractor for structured CV fact parsing.
-  - `node:dns/promises` for zero-cost DNS MX lookups.
-  - `nodemailer` + **Ethereal Email** for zero-config test SMTP capture and live email preview URLs.
-  - Optional local **Ollama** (`llama3.2` / `qwen2.5`) support for local open-source LLM phrasing without API keys.
-
----
+- **Development and research:** Antigravity was used for coding assistance, architecture planning, and research into public startup and founder information.
+- **Runtime tools:**
+  - `pdf-parse` for PDF text extraction.
+  - A TypeScript dictionary and section extractor for structuring resume text.
+  - `node:dns/promises` for DNS MX lookups.
+  - `nodemailer` and Ethereal Email for sandbox email capture and preview links.
+  - Optional local Ollama for open-source model phrasing without a hosted model API key.
 
 ## Tech stack and architecture
 
-- **Frontend + Backend**: **Next.js 15 (App Router) + TypeScript + Tailwind CSS + Lucide Icons** — chosen so the UI, CV parsing API (`/api/parse-cv`), ranking (`/api/match`), email drafting (`/api/generate-email`), DNS MX verification (`/api/verify-email`), and safe test sending (`/api/send-test-email`) live in one cohesive repository that deploys free to Vercel or runs locally with `npm run dev`.
-- **Data Flow**:
-  1. User uploads PDF/TXT or loads sample CV -> `/api/parse-cv` extracts structured `UserProfile` chips.
-  2. Client + `rankFounders()` scores all 29 Indian startup founders in real time as the user tweaks skills, education, or interests.
-  3. Selecting a founder opens their Profile View + live DNS MX verification.
-  4. `/api/generate-email` composes a fact-grounded cold email (optionally via local Ollama).
-  5. `/api/send-test-email` enforces a domain blocklist against all startup domains and routes test mail to Ethereal Email sandbox, logging the entry in `localStorage` for the Outreach Tracker.
-
----
+- **Application:** Next.js 15 App Router, TypeScript, Tailwind CSS, and Lucide icons.
+- **API routes:** CV parsing (`/api/parse-cv`), matching (`/api/match`), email generation (`/api/generate-email`), MX verification (`/api/verify-email`), and test sending (`/api/send-test-email`).
+- **Data flow:**
+  1. A user uploads a PDF/TXT file or pastes resume text; `/api/parse-cv` returns extracted profile fields.
+  2. The client runs `rankFounders()` against the curated founder dataset as the profile changes.
+  3. Selecting a founder opens their profile and allows a live DNS MX lookup.
+  4. `/api/generate-email` creates a draft, optionally using local Ollama.
+  5. `/api/send-test-email` sends through the Ethereal sandbox; outreach records are stored in browser `localStorage`.
 
 ## Costs
 
-- **Current Assignment Run Cost**: **$0 / month**
-  - Hosting: Free tier (Vercel Hobby) or local `localhost:3000`.
-  - AI / NLP / Matching: `$0` (deterministic + local NLP; optional local Ollama is `$0`).
-  - Email Verification: `$0` (`node:dns/promises` MX checks).
-  - Test Email Sending: `$0` (Ethereal Email test SMTP).
-  - Database: `$0` (curated TypeScript dataset + browser `localStorage`).
+### Current prototype
 
-- **Projected Cost at Scale (e.g., 10,000 active users / 100,000 emails/month)**:
-  - **Hosting & Database**: ~$20–$45/mo (Vercel Pro + managed Postgres/Supabase or Turso).
-  - **Open-Source LLM Inference**: ~$0.05–$0.15 per 1,000 personalised emails using self-hosted or low-cost open-weight inference (`Llama-3.2-3B` / `Qwen-2.5-7B` on vLLM/Groq/Together) — roughly **$5–$15/month** for 100k drafts, keeping deterministic matching (`$0`) as the retrieval layer so LLM tokens stay tiny.
-  - **Data Enrichment & Verification**: ~$4–$10 per 1,000 net-new founders added to the shared database (amortized across *all* users, so per-user cost approaches zero!).
-  - **Email Sending**: Users connect their own **Gmail / Outlook OAuth** (`$0` sending cost, best deliverability because mail comes from the candidate's real inbox).
+The default local workflow requires no paid API credentials. Hosting and optional integrations may still have costs depending on the environment.
 
----
+- **Hosting:** Local `localhost:3000` or a hosting provider's free tier.
+- **Matching and resume extraction:** Deterministic, with no paid AI API.
+- **Email drafting:** Deterministic by default; local Ollama is optional.
+- **MX lookups:** Uses DNS resolution.
+- **Test email:** Uses Ethereal's test SMTP service when reachable.
+- **Persistence:** Curated TypeScript data and browser `localStorage`; no database service.
+
+### Illustrative costs at scale
+
+The following are rough planning estimates, not quotes:
+
+- **Hosting and database:** Approximately `$20–$45/month` for a paid hosting tier and managed database.
+- **LLM inference:** Approximately `$0.05–$0.15 per 1,000 drafts` with a low-cost or self-hosted open model; actual cost depends on model, provider, and usage.
+- **Data enrichment and verification:** Approximately `$4–$10 per 1,000 new profiles` when using a hybrid verification service.
+- **Email sending:** A future integration could let users send through their own Gmail or Outlook accounts, subject to provider limits and policies.
 
 ## Limitations and trade-offs
 
-1. **Curated Sample vs. Live Web Index**: I prioritized a verified, high-signal pool of 29 founders over a noisy, unverified 1,000-row scrape. Adding a new startup currently requires appending to `src/data/startups.ts` (or connecting a Postgres table in production).
-2. **DNS MX vs. Full SMTP Mailbox Check in Serverless**: Standard serverless hosts (Vercel/AWS Lambda) block outbound port 25 to prevent spam. Therefore, live verification in the web app checks **DNS MX + mail provider** (`Google Workspace`, `Microsoft 365`, `Zoho`), while full `RCPT TO` SMTP verification is documented for a clean port-25 worker.
-3. **Rule-Based CV Extractor**: Our zero-key CV parser accurately extracts known Indian colleges, major companies, skills, and project bullets, and lets users edit chips directly—but a non-standard resume layout or scanned image PDF still requires quick manual chip edits or OCR.
-4. **Client-Side Persistence (`localStorage`)**: Chosen so evaluators can test the hosted Vercel app immediately with zero auth/database friction; switching to Postgres + NextAuth for multi-device sync is straightforward.
-
----
+1. **Curated data, not a live index:** The app includes 29 founder profiles. Add or update profiles in [`src/data/startups.ts`](src/data/startups.ts).
+2. **MX lookup, not mailbox verification:** The app checks DNS MX records and reports mail-provider hints. It does not verify that an individual mailbox exists. SMTP recipient checks are not part of the app.
+3. **Rule-based resume extraction:** The parser recognizes known institutions, companies, skills, and project-section text. Non-standard layouts and scanned PDFs may require manual edits or OCR.
+4. **Browser-only persistence:** Profiles and outreach records are stored in `localStorage`; there is no login, server-side database, or cross-device sync.
+5. **Sandbox email testing:** The email composer uses Ethereal sandbox mode so its test messages are not delivered to founders. Custom SMTP configuration should be restricted to addresses the operator controls.
 
 ## Beyond the product
 
-If I were the founder/product owner taking this from an assignment prototype to a breakout career-tech product (especially aligned with **Proofr's distribution-first community**):
+If I were taking this assignment prototype toward a larger career-tech product, especially for Proofr's community, I would explore:
 
-1. **"Proof-of-Work" Micro-Attachments Instead of Static Resumes**:
-   - Founders ignore generic resumes. I would let candidates attach a 1-click **"Build Brief"** or tailored 2-bullet audit of the startup's product (e.g., *"I noticed your onboarding flow on mobile drops X — here is a 40-line fix/prototype"*), using the candidate's GitHub repos to auto-suggest relevant code snippets.
-2. **Real-Time Hiring Intent Signals (Timing > Volume)**:
-   - Rank founders higher when their startup just raised a round, launched on Product Hunt / Hacker News, shipped a new GitHub repo, or posted a founder tweet saying *"looking for cracked builders"* — turning cold emails into warm, timely outreach.
-3. **Gmail / Outlook OAuth + Smart Follow-up Sequences**:
-   - Send directly from the user's real inbox (with daily rate limits to protect sender reputation), track real thread replies via Gmail API webhooks, and auto-draft polite 4-day follow-ups referencing a fresh shipped update.
-4. **Shared Community Enrichment Loop (Proofr Flywheel)**:
-   - Every time a candidate verifies a founder's email pattern or logs a reply rate / interview conversion, anonymized deliverability signals update the shared startup graph—making the database sharper for the entire Proofr community without scraping.
-5. **Two-Sided Opt-In ("Founder Fast-Track")**:
-   - Allow Indian founders in the network to set a 1-line *"What I'm hiring for right now"* prompt and receive batched, high-signal candidate digests ranked strictly by verified proof-of-work rather than keyword-stuffed CVs.
+1. **Proof-of-work attachments:** Let candidates include a short build brief or product audit tailored to a startup, with optional suggestions based on their public projects.
+2. **Hiring-intent signals:** Prioritise timely public signals, such as a new funding round, product launch, open role, or public hiring announcement.
+3. **Inbox integrations and follow-ups:** Add Gmail or Outlook integrations with appropriate permissions, sending limits, reply tracking, and user-reviewed follow-up drafts.
+4. **Community data contributions:** Let users contribute appropriately anonymised feedback about profile accuracy and outreach outcomes.
+5. **Founder opt-in:** Let founders share what they are hiring for and receive candidate introductions based on relevant experience and demonstrated work.
